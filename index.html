@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PS4 GoldHEN Host (FW 13.52 - 14.02)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: #05070d;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(0, 243, 255, 0.1), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(255, 0, 127, 0.1), transparent 45%);
+      color: #e5e7eb;
+      padding: 24px 16px;
+      text-align: center;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      background: #0c101d;
+      border: 2px solid #00f3ff;
+      border-radius: 16px;
+      padding: 26px 22px;
+      box-shadow: 0 0 18px rgba(0, 243, 255, 0.35), inset 0 0 14px rgba(0, 243, 255, 0.12);
+      text-align: left;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      color: #ffffff;
+      text-shadow: 0 0 10px rgba(0, 243, 255, 0.55);
+    }
+
+    .sub {
+      color: #9ca3af;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    .ua-badge {
+      display: inline-block;
+      margin-bottom: 18px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      background: #070b14;
+      border: 1px solid rgba(0, 243, 255, 0.4);
+      color: #00f3ff;
+    }
+
+    .controls select,
+    .controls button {
+      display: inline-block;
+      vertical-align: middle;
+      margin: 0 10px 10px 0;
+      border-radius: 12px;
+      border: 2px solid #00f3ff;
+      background: #090d18;
+      color: #e5e7eb;
+      padding: 13px 18px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: #171230;
+      border-color: #ff007f;
+      font-weight: bold;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .status-box {
+      background: #070a12;
+      border: 1.5px solid rgba(0, 243, 255, 0.45);
+      border-radius: 12px;
+      padding: 14px;
+      font-family: Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      height: 220px;
+      overflow-y: auto;
+    }
+
+    .ok { color: #10b981; }
+    .warn { color: #f59e0b; }
+    .err { color: #ef4444; }
+    .info { color: #38bdf8; }
+
+    .ps4-toast {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 360px;
+      max-width: 90%;
+      background: #0b101d;
+      border: 2px solid #00f3ff;
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: #ffffff;
+      text-align: left;
+      z-index: 2000;
+      display: none;
+    }
+
+    .ps4-toast.show { display: block; }
+    .ps4-toast.ok-toast { border-color: #10b981; }
+    .ps4-toast.err-toast { border-color: #ef4444; }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(2, 4, 10, 0.86);
+      display: none;
+      padding: 28px 16px;
+      overflow-y: auto;
+      z-index: 1500;
+      text-align: center;
+    }
+
+    .modal-overlay.open { display: block; }
+
+    .modal-window {
+      width: 100%;
+      max-width: 540px;
+      margin: 24px auto;
+      background: #0b0f1c;
+      border: 2px solid #ff007f;
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+    }
+
+    .gorilla-wrap svg {
+      width: 220px;
+      height: 220px;
+      display: block;
+      margin: 12px auto 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="ps4Toast" class="ps4-toast">
+    <div id="ps4ToastTitle" style="font-weight:bold;font-size:14px;margin-bottom:4px;">Уведомление</div>
+    <div id="ps4ToastBody" style="font-size:13px;"></div>
+  </div>
+
+  <div class="panel">
+    <h1>PS4 GoldHEN Web Host</h1>
+    <div class="sub">Режим запуска GoldHEN · Прошивки 13.52 — 14.02</div>
+    <div id="uaBadge" class="ua-badge">Определение системы...</div>
+
+    <div class="controls">
+      <select id="firmwareSelect">
+        <option value="13.52">FW 13.52</option>
+        <option value="14.00">FW 14.00</option>
+        <option value="14.02" selected>FW 14.02</option>
+      </select>
+      <button id="launchBtn" class="primary" type="button">Запустить GoldHEN</button>
+    </div>
+
+    <div id="logBox" class="status-box"></div>
+  </div>
+
+  <div id="successModal" class="modal-overlay">
+    <div class="modal-window">
+      <h2 style="margin:0 0 12px;color:#ff007f;">GoldHEN запущен!</h2>
+      <div class="gorilla-wrap">
+        <svg viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="6" width="248" height="248" rx="18" fill="#0b0f1d" stroke="#00f3ff" stroke-width="2.5"/>
+          <path d="M62 115 C52 72, 78 36, 130 36 C182 36, 208 72, 198 115 C206 142, 194 176, 168 186 L92 186 C66 176, 54 142, 62 115 Z" fill="#1e222d" stroke="#00f3ff" stroke-width="2.2"/>
+          <circle cx="109" cy="106" r="6" fill="#05070d"/>
+          <circle cx="151" cy="106" r="6" fill="#05070d"/>
+          <rect x="122" y="136" width="16" height="54" rx="8" fill="#4b5264" stroke="#ff007f" stroke-width="2.2"/>
+        </svg>
+      </div>
+      <p id="successDesc" style="font-size:14px;color:#d1d5db;margin:0 0 16px;"></p>
+      <button id="closeSuccessBtn" class="primary" type="button">Закрыть</button>
+    </div>
+  </div>
+
+  <script src="./exploit-bridge.js"></script>
+  <script>
+    var firmwareSelect = document.getElementById("firmwareSelect");
+    var launchBtn = document.getElementById("launchBtn");
+    var logBox = document.getElementById("logBox");
+    var uaBadge = document.getElementById("uaBadge");
+    var ps4Toast = document.getElementById("ps4Toast");
+    var ps4ToastTitle = document.getElementById("ps4ToastTitle");
+    var ps4ToastBody = document.getElementById("ps4ToastBody");
+    var successModal = document.getElementById("successModal");
+    var successDesc = document.getElementById("successDesc");
+    var closeSuccessBtn = document.getElementById("closeSuccessBtn");
+    var toastTimer = null;
+
+    function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+    function nowTime() {
+      var d = new Date();
+      return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+    }
+
+    function logMsg(msg, level) {
+      var row = document.createElement("div");
+      if (level) row.className = level;
+      row.textContent = "[" + nowTime() + "] " + msg;
+      logBox.appendChild(row);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function showToast(title, body, type) {
+      ps4ToastTitle.textContent = title;
+      ps4ToastBody.textContent = body;
+      ps4Toast.className = "ps4-toast show" + (type === "ok" ? " ok-toast" : type === "err" ? " err-toast" : "");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        ps4Toast.className = "ps4-toast";
+      }, 6500);
+    }
+
+    function fetchSingleUrl(url, cb) {
+      var xhr = new XMLHttpRequest();
+      var sep = url.indexOf("?") === -1 ? "?" : "&";
+      xhr.open("GET", url + sep + "t=" + new Date().getTime(), true);
+      xhr.responseType = "arraybuffer";
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+          if ((xhr.status >= 200 && xhr.status < 300) || (xhr.status === 0 && xhr.response)) {
+            cb(null, xhr.response);
+          } else {
+            cb(new Error("HTTP " + xhr.status + " при загрузке " + url), null);
+          }
+        }
+      };
+      xhr.onerror = function () {
+        cb(new Error("Ошибка сети при загрузке " + url), null);
+      };
+      xhr.send();
+    }
+
+    function fetchPayloadWithFallback(urls, cb) {
+      var index = 0;
+      function tryNext(lastErr) {
+        if (index >= urls.length) {
+          cb(lastErr || new Error("Не удалось загрузить файл payload"), null);
+          return;
+        }
+        var currentUrl = urls[index++];
+        fetchSingleUrl(currentUrl, function (err, buffer) {
+          if (!err && buffer) {
+            cb(null, buffer, currentUrl);
+          } else {
+            tryNext(err);
+          }
+        });
+      }
+      tryNext(null);
+    }
+
+    function startRealGoldHen() {
+      launchBtn.disabled = true;
+      var fw = firmwareSelect.value;
+      var fwClean = fw.replace(".", "");
+      var candidateUrls = [
+        "./payloads/goldhen_" + fwClean + ".bin",
+        "./payloads_goldhen_" + fwClean + ".bin",
+        "payloads/goldhen_" + fwClean + ".bin",
+        "payloads_goldhen_" + fwClean + ".bin"
+      ];
+
+      logMsg("Загрузка бинарника GoldHEN для FW " + fw + "...", "info");
+      showToast("Запуск GoldHEN", "Загрузка payload для FW " + fw + "...", "info");
+
+      fetchPayloadWithFallback(candidateUrls, function (err, buffer, loadedUrl) {
+        if (err || !buffer) {
+          var reason = err ? err.message : "Пустой ответ";
+          logMsg("Ошибка загрузки payload: " + reason, "err");
+          showToast("Ошибка получения GoldHEN", reason, "err");
+          launchBtn.disabled = false;
+          return;
+        }
+
+        if (typeof window.triggerKernelExploit !== "function") {
+          logMsg("Модуль triggerKernelExploit не подключён.", "err");
+          showToast("Ошибка запуска", "Отсутствует triggerKernelExploit", "err");
+          launchBtn.disabled = false;
+          return;
+        }
+
+        logMsg("Файл успешно получен: " + loadedUrl, "ok");
+        window.triggerKernelExploit(fw, buffer, function (stepText, stepLevel) {
+          logMsg(stepText, stepLevel);
+        }).then(function (result) {
+          logMsg("GoldHEN запущен на FW " + fw + " (" + result.bytesCount + " байт).", "ok");
+          successDesc.textContent = "FW " + fw + " · Загружено " + result.bytesCount + " байт в ядро.";
+          successModal.className = "modal-overlay open";
+          showToast("GoldHEN получен!", "Прошивка " + fw + " активна", "ok");
+          launchBtn.disabled = false;
+        }).catch(function (expErr) {
+          var msg = expErr && expErr.message ? expErr.message : String(expErr);
+          logMsg("Остановка: " + msg, "err");
+          showToast("GoldHEN не запущен", msg, "err");
+          launchBtn.disabled = false;
+        });
+      });
+    }
+
+    launchBtn.addEventListener("click", startRealGoldHen);
+    closeSuccessBtn.addEventListener("click", function () {
+      successModal.className = "modal-overlay";
+    });
+
+    (function init() {
+      var match = (navigator.userAgent || "").match(/PlayStation 4\/(\d+\.\d+)/i);
+      if (match) {
+        uaBadge.textContent = "PlayStation 4 · FW " + match[1];
+        for (var i = 0; i < firmwareSelect.options.length; i++) {
+          if (firmwareSelect.options[i].value === match[1]) {
+            firmwareSelect.value = match[1];
+          }
+        }
+      } else {
+        uaBadge.textContent = "Режим теста / ПК · FW " + firmwareSelect.value;
+      }
+      logMsg("Хост готов. Замените .bin в /payloads/ на реальный GoldHEN и подключите цепочку эксплойта в exploit-bridge.js.", "warn");
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      }
+    })();
+  </script>
+</body>
+</html>
